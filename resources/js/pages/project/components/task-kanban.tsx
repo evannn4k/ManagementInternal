@@ -1,6 +1,7 @@
 import {
     CardAction,
     CardContent,
+    CardDescription,
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
@@ -92,7 +93,7 @@ export function TaskKanban({
             <DragDropProvider onDragEnd={handleDragEnd}>
                 <CardHeader>
                     <CardTitle className="my-auto flex items-center gap-2">
-                        <SquareKanban className="size-6"/>
+                        <SquareKanban className="size-6" />
                         Kanban Tugas
                     </CardTitle>
                     <CardAction>

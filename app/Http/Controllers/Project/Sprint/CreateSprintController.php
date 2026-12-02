@@ -25,25 +25,10 @@ class CreateSprintController extends Controller
 
         try {
             DB::transaction(function () use ($credentials, $request, $project) {
-                $conflict = $this->sprintService->validate(
-                    projectId: $project->id,
-                    startDate: $credentials["start_date"],
-                    endDate: $credentials["end_date"],
-                );
-
-                if ($conflict) {
-                    return redirect()
-                        ->back()
-                        ->with(
-                            "error",
-                            "Tanggal sprint konflik dengan sprint lain.",
-                        );
-                }
-
                 $lastNumber = $project
                     ->sprints()
                     ->select("number")
-                    ->orderBy("number", "asc")
+                    ->orderBy("number", "desc")
                     ->first()
                     ->toArray()["number"];
 

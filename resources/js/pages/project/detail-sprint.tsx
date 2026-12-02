@@ -1,7 +1,6 @@
 import ProjectDetailLayout from "./project-detail-layout";
 import {
     Card,
-    CardAction,
     CardContent,
     CardDescription,
     CardFooter,
@@ -11,63 +10,75 @@ import {
 import {
     CalendarDays,
     Check,
-    ChevronDown,
-    CircleCheck,
     SquareKanban,
     InfoIcon,
     Pencil,
     Play,
     Plus,
     RefreshCw,
-    RefreshCwOff,
-    Search,
     SearchIcon,
+    RefreshCwOff,
+    RotateCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
 import SprintForm from "./components/sprint-form";
 import { useModal } from "@/hooks/use-modal";
 import { ProjectType } from "@/types/data/project";
 import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     InputGroup,
     InputGroupAddon,
-    InputGroupButton,
     InputGroupInput,
-    InputGroupText,
-    InputGroupTextarea,
 } from "@/components/ui/input-group";
-import {
-    Alert,
-    AlertAction,
-    AlertDescription,
-    AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Link, router } from "@inertiajs/react";
 import { changeStatus } from "@/routes/project/sprint";
 import { detail } from "@/routes/project";
-import { parseISO } from "date-fns";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LaravelPagination } from "@/types/paginate";
+import { PaginationPage } from "@/components/pagination-page";
+import { useState } from "react";
+import { index as sprintIndex } from "@/routes/project/sprint";
+import {
+    Empty,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from "@/components/ui/empty";
+import { Separator } from "@/components/ui/separator";
 
 export default function ProjectDetailSprint({
     project,
-    sprints,
+    activeSprint,
+    data,
 }: {
     project: ProjectType;
-    sprints: SprintType[];
+    activeSprint: SprintType[];
+    data: LaravelPagination<SprintType>;
 }) {
-    const modal = useModal();
+    const [query, setQuery] = useState<{
+        search: string | null;
+        status: string | null;
+        per_page: number | null;
+    }>();
 
-    const activeSprint = sprints.filter((s) => s.status == "active");
+    const url = sprintIndex.url(project.id);
+
+    const updateQuery = (params: Record<string, any>) => {
+        const updated = { ...query, ...params };
+
+        setQuery(updated as any);
+
+        router.get(url, updated, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    const sprints = data.data;
+    const modal = useModal();
 
     const handleChangeStatus = (id: string, status: string) => {
         router.patch(
@@ -81,23 +92,24 @@ export default function ProjectDetailSprint({
         router.get(detail.url(project.id), { sprint: id });
     };
 
-    const conflictDate = sprints.map((sprint) => ({
-        from: sprint.start_date
-            ? (parseISO(sprint.start_date) as Date)
-            : undefined,
-        to: sprint.end_date ? (parseISO(sprint.end_date) as Date) : undefined,
-    }));
+    const handleTabChange = (value: string) => {
+        updateQuery({
+            status: value === "all" ? "" : value,
+        });
+    };
+
+    const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const search = String(formData.get("search") ?? "").trim();
+        updateQuery({ search });
+    };
 
     return (
         <>
-            <SprintForm
-                project={project}
-                modal={modal}
-                conflictDate={conflictDate}
-            />
+            <SprintForm project={project} modal={modal} />
             <Card className="bg-muted/50">
                 <CardContent className="flex w-full flex-col gap-6 pb-4">
-                    {/* Header */}
                     <div className="flex items-center justify-between">
                         <div>
                             <CardTitle className="flex items-center gap-2">
@@ -114,49 +126,26 @@ export default function ProjectDetailSprint({
                         </Button>
                     </div>
 
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                        <Tabs defaultValue="all">
-                            <TabsList>
-                                <TabsTrigger value="all">Semua 2</TabsTrigger>
-                                <TabsTrigger value="active">
-                                    Aktif 1
-                                </TabsTrigger>
-                                <TabsTrigger value="planned">
-                                    Direncanakan 1
-                                </TabsTrigger>
-                                <TabsTrigger value="completed">
-                                    Selesai 0
-                                </TabsTrigger>
-                            </TabsList>
-                        </Tabs>
-                        <InputGroup className="max-w-xs bg-background">
-                            <InputGroupInput placeholder="Search..." />
-                            <InputGroupAddon>
-                                <SearchIcon />
-                            </InputGroupAddon>
-                        </InputGroup>
-                    </div>
+                    <section className="space-y-4">
+                        <h2 className="font-semibold">Sprint Aktif</h2>
+                        {activeSprint.length > 0 ? (
+                            activeSprint.map((sprint) => {
+                                const completeTaskPercentation =
+                                    sprint.tasks_done &&
+                                    sprint.tasks_total &&
+                                    sprint.tasks_total > 0
+                                        ? Math.round(
+                                              (sprint.tasks_done /
+                                                  sprint.tasks_total) *
+                                                  100,
+                                          )
+                                        : 0;
 
-                    {activeSprint.length > 0 ? (
-                        activeSprint.map((sprint) => {
-                            const completeTaskPercentation =
-                                sprint.tasks_done &&
-                                sprint.tasks_total &&
-                                sprint.tasks_total > 0
-                                    ? Math.round(
-                                          (sprint.tasks_done /
-                                              sprint.tasks_total) *
-                                              100,
-                                      )
-                                    : 0;
-
-                            return (
-                                <section className="space-y-3" key={sprint.id}>
-                                    <h2 className="text-sm font-semibold">
-                                        Sprint Aktif
-                                    </h2>
-
-                                    <Card className="gap-5 rounded-xl py-6 shadow-sm">
+                                return (
+                                    <Card
+                                        className="gap-5 rounded-xl py-6 shadow-sm"
+                                        key={sprint.id}
+                                    >
                                         <CardHeader className="gap-1.5">
                                             <div className="flex items-start justify-between gap-3">
                                                 <CardTitle className="text-xl leading-snug">
@@ -173,7 +162,7 @@ export default function ProjectDetailSprint({
                                             </CardDescription>
                                         </CardHeader>
 
-                                        <CardContent className="space-y-4">
+                                        <CardContent className="space-y-4 mt-auto">
                                             <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
                                                 <CalendarDays className="size-4" />
                                                 <span>
@@ -244,24 +233,26 @@ export default function ProjectDetailSprint({
                                             </Button>
                                         </CardFooter>
                                     </Card>
-                                </section>
-                            );
-                        })
-                    ) : (
-                        <Alert>
-                            <InfoIcon />
-                            <AlertTitle>
-                                Tidak ada sprint yang sedang berjalan!
-                            </AlertTitle>
-                            <AlertDescription className="text-xs flex">
-                                Pilih salah satu sprint di bawah lalu klik
-                                <span className="font-semibold">Mulai</span>
-                                untuk memulai siklus kerja baru.
-                            </AlertDescription>
-                        </Alert>
-                    )}
+                                );
+                            })
+                        ) : (
+                            <Alert>
+                                <InfoIcon />
+                                <AlertTitle>
+                                    Tidak ada sprint yang sedang berjalan!
+                                </AlertTitle>
+                                <AlertDescription className="text-xs flex">
+                                    Pilih salah satu sprint di bawah lalu klik
+                                    <span className="font-semibold">Mulai</span>
+                                    untuk memulai siklus kerja baru.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                    </section>
 
-                    <section className="space-y-3">
+                    <Separator />
+
+                    <section className="space-y-4">
                         <div className="flex items-center justify-between">
                             <h2 className="text-sm font-semibold">
                                 Sprint Lainnya
@@ -271,139 +262,183 @@ export default function ProjectDetailSprint({
                             </span>
                         </div>
 
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            {sprints.map((sprint) => {
-                                const completeTaskPercentation =
-                                    sprint.tasks_done &&
-                                    sprint.tasks_total &&
-                                    sprint.tasks_total > 0
-                                        ? Math.round(
-                                              (sprint.tasks_done /
-                                                  sprint.tasks_total) *
-                                                  100,
-                                          )
-                                        : 0;
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                            <Tabs
+                                value={query?.status ? query?.status : "all"}
+                                onValueChange={handleTabChange}
+                            >
+                                <TabsList>
+                                    <TabsTrigger value="all">Semua</TabsTrigger>
+                                    <TabsTrigger value="active">
+                                        Aktif
+                                    </TabsTrigger>
+                                    <TabsTrigger value="planned">
+                                        Direncanakan
+                                    </TabsTrigger>
+                                    <TabsTrigger value="completed">
+                                        Selesai
+                                    </TabsTrigger>
+                                </TabsList>
+                            </Tabs>
 
-                                return (
-                                    <Card
-                                        className="gap-4 rounded-xl shadow-none"
-                                        key={sprint.id}
-                                    >
-                                        <CardHeader className="gap-1.5">
-                                            <div className="flex items-start justify-between gap-3">
-                                                <CardTitle className="text-base leading-snug">
-                                                    Sprint {sprint.number}
-                                                    {" · "}
-                                                    {sprint.name}
-                                                </CardTitle>
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="rounded-full px-2.5"
-                                                >
-                                                    {sprint.status}
-                                                </Badge>
-                                            </div>
-                                            <CardDescription className="leading-relaxed text-xs line-clamp-3">
-                                                {sprint.description}
-                                            </CardDescription>
-                                        </CardHeader>
+                            <form onSubmit={handleSearchSubmit}>
+                                <InputGroup className="max-w-xs bg-background">
+                                    <InputGroupInput
+                                        name="search"
+                                        defaultValue={query?.search ?? ""}
+                                        placeholder="Search..."
+                                    />
+                                    <InputGroupAddon>
+                                        <SearchIcon />
+                                    </InputGroupAddon>
+                                </InputGroup>
+                            </form>
+                        </div>
 
-                                        <CardContent className="space-y-4">
-                                            <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
-                                                <CalendarDays className="size-4" />
-                                                <span>
-                                                    {sprint.start_date} –{" "}
-                                                    {sprint.end_date}
-                                                </span>
-                                            </div>
+                        {sprints.length > 0 ? (
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                {sprints.map((sprint) => {
+                                    const completeTaskPercentation =
+                                        sprint.tasks_done &&
+                                        sprint.tasks_total &&
+                                        sprint.tasks_total > 0
+                                            ? Math.round(
+                                                  (sprint.tasks_done /
+                                                      sprint.tasks_total) *
+                                                      100,
+                                              )
+                                            : 0;
 
-                                            <div className="space-y-2">
-                                                <div className="text-muted-foreground flex items-center justify-between text-xs">
+                                    return (
+                                        <Card
+                                            className="gap-4 rounded-xl shadow-none"
+                                            key={sprint.id}
+                                        >
+                                            <CardHeader className="gap-1.5">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <CardTitle className="text-base leading-snug">
+                                                        <span className="text-primary">
+                                                            Sprint{" "}
+                                                            {sprint.number}
+                                                        </span>
+                                                        {" · "}
+                                                        {sprint.name}
+                                                    </CardTitle>
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="rounded-full px-2.5"
+                                                    >
+                                                        {sprint.status}
+                                                    </Badge>
+                                                </div>
+                                                <CardDescription className="leading-relaxed text-xs line-clamp-3">
+                                                    {sprint.description}
+                                                </CardDescription>
+                                            </CardHeader>
+
+                                            <CardContent className="space-y-4 mt-auto">
+                                                <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                                                    <CalendarDays className="size-4" />
                                                     <span>
-                                                        {sprint.tasks_done ?? 0}
-                                                        /
-                                                        {sprint.tasks_total ??
-                                                            0}{" "}
-                                                        task selesai
-                                                    </span>
-                                                    <span className="text-foreground font-semibold">
-                                                        {
-                                                            completeTaskPercentation
-                                                        }
-                                                        %
+                                                        {sprint.start_date} –{" "}
+                                                        {sprint.end_date}
                                                     </span>
                                                 </div>
-                                                <Progress
-                                                    value={
-                                                        completeTaskPercentation
-                                                    }
-                                                    className="h-1"
-                                                />
-                                            </div>
-                                        </CardContent>
 
-                                        <CardFooter className="gap-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() =>
-                                                    openKanban(sprint.id)
-                                                }
-                                            >
-                                                <SquareKanban />
-                                                Buka Kanban
-                                            </Button>
-                                            {sprint.status != "completed" && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-8"
-                                                    aria-label="Edit sprint"
-                                                    onClick={() =>
-                                                        modal.openEdit(sprint)
-                                                    }
-                                                >
-                                                    <Pencil />
-                                                </Button>
-                                            )}
-                                            {sprint.status == "active" ? (
-                                                <Button
-                                                    size="sm"
-                                                    className="ml-auto"
-                                                    onClick={() =>
-                                                        handleChangeStatus(
-                                                            sprint.id,
-                                                            "completed",
-                                                        )
-                                                    }
-                                                >
-                                                    <Check />
-                                                    Selesaikan
-                                                </Button>
-                                            ) : sprint.status == "planned" ? (
+                                                <div className="space-y-2">
+                                                    <div className="text-muted-foreground flex items-center justify-between text-xs">
+                                                        <span>
+                                                            {sprint.tasks_done ??
+                                                                0}
+                                                            /
+                                                            {sprint.tasks_total ??
+                                                                0}{" "}
+                                                            task selesai
+                                                        </span>
+                                                        <span className="text-foreground font-semibold">
+                                                            {
+                                                                completeTaskPercentation
+                                                            }
+                                                            %
+                                                        </span>
+                                                    </div>
+                                                    <Progress
+                                                        value={
+                                                            completeTaskPercentation
+                                                        }
+                                                        className="h-1"
+                                                    />
+                                                </div>
+                                            </CardContent>
+
+                                            <CardFooter className="gap-2">
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
-                                                    className="ml-auto"
-                                                    disabled={Boolean(
-                                                        activeSprint.length > 0,
-                                                    )}
                                                     onClick={() =>
-                                                        handleChangeStatus(
-                                                            sprint.id,
-                                                            "active",
-                                                        )
+                                                        openKanban(sprint.id)
                                                     }
                                                 >
-                                                    <Play />
-                                                    Mulai
+                                                    <SquareKanban />
+                                                    Buka Kanban
                                                 </Button>
-                                            ) : null}
-                                        </CardFooter>
-                                    </Card>
-                                );
-                            })}
-                        </div>
+                                                {sprint.status !=
+                                                    "completed" && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="size-8"
+                                                        aria-label="Edit sprint"
+                                                        onClick={() =>
+                                                            modal.openEdit(
+                                                                sprint,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Pencil />
+                                                    </Button>
+                                                )}
+                                                {sprint.status == "planned" && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="ml-auto"
+                                                        onClick={() =>
+                                                            handleChangeStatus(
+                                                                sprint.id,
+                                                                "active",
+                                                            )
+                                                        }
+                                                    >
+                                                        <Play />
+                                                        Mulai
+                                                    </Button>
+                                                )}
+                                            </CardFooter>
+                                        </Card>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyMedia variant="icon">
+                                        <RefreshCwOff />
+                                    </EmptyMedia>
+                                    <EmptyTitle>
+                                        Belum ada sprint tersedia
+                                    </EmptyTitle>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
+
+                        {data.data.length > 0 && (
+                            <PaginationPage
+                                updateQuery={updateQuery}
+                                links={data.links}
+                                meta={data.meta}
+                            />
+                        )}
                     </section>
                 </CardContent>
             </Card>

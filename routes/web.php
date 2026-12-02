@@ -32,6 +32,7 @@ use App\Http\Controllers\Task\CreateTaskController;
 use App\Http\Controllers\Task\DeleteTaskController;
 use App\Http\Controllers\Task\UpdateTaskController;
 use App\Http\Controllers\Task\ViewTaskController;
+use App\Http\Controllers\Task\AddToSprintTaskController;
 
 use App\Http\Controllers\User\CreateUserController;
 use App\Http\Controllers\User\DeleteUserController;
@@ -225,6 +226,10 @@ Route::middleware(["auth", "verified"])->group(function () {
             Route::delete("/{task}", DeleteTaskController::class)
                 ->name("delete")
                 ->middleware("can:task.delete");
+
+            Route::patch("/{task}", AddToSprintTaskController::class)->name(
+                "add-to-sprint",
+            );
 
             Route::post("/sub-task/{task}", CreateSubTaskController::class)
                 ->name("sub-task.create")

@@ -1,17 +1,12 @@
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-    FieldDescription,
-    FieldSeparator,
-    FieldSet,
-} from "@/components/ui/field";
+import { FieldDescription, FieldSet } from "@/components/ui/field";
 import { Save } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { UseModalReturn } from "@/types/modal";
@@ -21,6 +16,7 @@ import React, { useEffect } from "react";
 import { useForm } from "@inertiajs/react";
 import { FormFieldProps } from "@/types/form";
 import { Button } from "@/components/ui/button";
+import { addToSprint } from "@/routes/task";
 
 export function SelectSprint({
     modal,
@@ -49,7 +45,7 @@ export function SelectSprint({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        patch("/role/" + modal.data?.id, {
+        patch(addToSprint.url(modal.data?.id), {
             onSuccess: () => {
                 modal.closeModal();
                 reset();
@@ -70,7 +66,7 @@ export function SelectSprint({
         });
     };
 
-    const sprintOptions = [ 
+    const sprintOptions = [
         { label: "Tidak pada sprint apapun", value: "" },
         ...sprintsList.map((sprint) => {
             return {
@@ -93,8 +89,6 @@ export function SelectSprint({
             placeholder: "Masukan ke sprint",
         },
     ];
-
-    console.log(data)
 
     return (
         <AlertDialog open={isOpenModal} onOpenChange={() => modal.closeModal()}>

@@ -5,7 +5,6 @@ import { router } from "@inertiajs/react";
 import { ProjectDetailSprint } from "./components/project-detail-sprint";
 import { ProjectDetailToolbar } from "./components/project-detail-toolbar";
 import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { TaskKanban } from "./components/task-kanban";
 import { useModal } from "@/hooks/use-modal";
 import { detail as projectDetail } from "@/routes/project";
@@ -14,14 +13,14 @@ import { deleteMethod as deleteStatusProject } from "@/routes/project/status";
 import TaskForm from "../task/components/task-form";
 import { DeleteAlert } from "@/components/delete-alert";
 import ProjectFormStatusEdit from "./components/project-form-status-edit";
-import { SelectSprint } from "./components/select-sprin";
+import { SelectSprint } from "./components/select-sprint";
 
 export default function ProjectDetail({
     project,
     sprintsList,
 }: {
     project: ProjectType;
-    sprintsList: SprintListType[];
+    sprintsList: SprintType[];
 }) {
     const sprintModal = useModal();
     const taskModal = useModal();

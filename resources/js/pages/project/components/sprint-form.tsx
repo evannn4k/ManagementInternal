@@ -33,14 +33,9 @@ interface SprintFormData {
 export default function SprintForm({
     modal,
     project,
-    conflictDate,
 }: {
     modal: UseModalReturn;
     project: ProjectType;
-    conflictDate: {
-        from: Date | undefined;
-        to: Date | undefined;
-    }[];
 }) {
     const isEdit = modal.isOpen("edit");
     const isOpenModal = modal.isOpen("create") || isEdit;
@@ -134,7 +129,6 @@ export default function SprintForm({
                         project={project}
                         date={date}
                         setDate={setDate}
-                        conflictDate={conflictDate}
                     />
                 </>
             ),
@@ -183,7 +177,13 @@ export default function SprintForm({
     };
 
     return (
-        <AlertDialog open={isOpenModal} onOpenChange={() => modal.closeModal()}>
+        <AlertDialog
+            open={isOpenModal}
+            onOpenChange={(val) => {
+                setDate({ from: undefined, to: undefined });
+                modal.closeModal();
+            }}
+        >
             <AlertDialogContent className="!max-w-xl max-h-[90vh] overflow-y-auto no-scrollbar">
                 <form onSubmit={handleSubmit}>
                     <div className="flex items-center gap-4">

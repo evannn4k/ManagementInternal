@@ -40,8 +40,6 @@ export default function DashboardSummaryData({
     assignedDistribution?: AssignedDistributionType;
     overdueTasks?: LaravelPagination<{ title: string; due_date: string }>;
 }) {
-    console.log(overdueTasks);
-
     const statusChartData = [
         {
             status: "pending",

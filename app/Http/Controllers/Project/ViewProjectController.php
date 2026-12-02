@@ -10,10 +10,8 @@ use App\Http\Resources\Task\TaskTableResource;
 use App\Models\Activity;
 use App\Models\Document;
 use App\Models\Project;
-use App\Models\Status;
-use App\Models\SubTask;
-use App\Models\Task;
 use App\Models\User;
+use App\Support\PaginationFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -96,6 +94,10 @@ class ViewProjectController extends Controller
                         return $q->where("title", "ilike", "%$value%");
                     })
                     ->when($request->sprint, function ($q, $value) {
+                        if ($value == "without") {
+                            return $q->whereNull("sprint_id");
+                        }
+
                         return $q->whereHas("sprint", function ($s) use (
                             $value,
                         ) {
@@ -127,10 +129,7 @@ class ViewProjectController extends Controller
             "createdBy",
         ]);
 
-        $sprintsList = $project
-            ->sprints()
-            ->select(["id", "name", "number"])
-            ->get();
+        $sprintsList = $project->sprints()->orderBy("number", "asc")->get();
 
         return Inertia::render(
             "project/detail",
@@ -138,8 +137,12 @@ class ViewProjectController extends Controller
         );
     }
 
-    public function detailSprint(Project $project)
+    public function detailSprint(Request $request, Project $project)
     {
+        $status = $request->string("status")->trim()->toString();
+        $search = $request->string("search")->trim()->toString();
+        $perPage = $request->integer("per_page", 10);
+
         $project->load([
             "pic:id,name,position",
             "pic.roles:id,name",
@@ -147,8 +150,9 @@ class ViewProjectController extends Controller
             "teams.roles:id,name",
         ]);
 
-        $sprints = $project
+        $activeSprint = $project
             ->sprints()
+            ->where("status", "active")
             ->withCount([
                 "tasks as tasks_total",
                 "tasks as tasks_done" => function ($query) {
@@ -161,9 +165,41 @@ class ViewProjectController extends Controller
             ->get()
             ->toArray();
 
+        $dataSprint = $project
+            ->sprints()
+            ->when(
+                $status !== "active",
+                fn($query) => $query->whereNot("status", "active"),
+            )
+            ->when(
+                in_array($status, ["planned", "active", "completed"], true),
+                fn($query) => $query->where("status", $status),
+            )
+            ->when(
+                $search !== "",
+                fn($query) => $query->where(
+                    "name",
+                    "ilike",
+                    "%" . $search . "%",
+                ),
+            )
+            ->withCount([
+                "tasks as tasks_total",
+                "tasks as tasks_done" => function ($query) {
+                    $query->whereHas("status", function ($q) {
+                        $q->where("type", "completed");
+                    });
+                },
+            ])
+            ->orderBy("number", "asc")
+            ->paginate(10)
+            ->withQueryString();
+
+        $data = PaginationFormatter::resourceFormat($dataSprint);
+
         return Inertia::render(
             "project/detail-sprint",
-            compact("project", "sprints"),
+            compact("project", "activeSprint", "data"),
         );
     }
 

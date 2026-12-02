@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Project\Sprint\UpdateSprintRequest;
 use App\Models\Project;
 use App\Models\Sprint;
+use App\Services\SprintService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,8 @@ class UpdateSprintController extends Controller
     /**
      * Handle the incoming request.
      */
+    public function __construct(protected SprintService $sprintService) {}
+
     public function __invoke(
         UpdateSprintRequest $request,
         Project $project,
