@@ -45,8 +45,6 @@ class TelegramService
                 ->update(["telegram_chat_id" => null]);
         }
 
-        Log::info($request);
-
         return true;
     }
 

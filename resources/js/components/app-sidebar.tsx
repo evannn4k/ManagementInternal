@@ -1,4 +1,4 @@
-import { Link } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import {
     BookOpen,
     ClipboardCheck,
@@ -10,6 +10,7 @@ import {
     Settings,
     Activity,
     FileText,
+    X,
 } from "lucide-react";
 import AppLogo from "@/components/app-logo";
 import { NavFooter } from "@/components/nav-footer";
@@ -32,6 +33,16 @@ import { index as projectIndex } from "@/routes/project";
 import { index as taskIndex } from "@/routes/task";
 import { index as activityIndex } from "@/routes/activity";
 import { index as documentIndex } from "@/routes/document";
+import ConnectTelegram from "@/actions/App/Http/Controllers/Telegram/ConnectTelegramController";
+import {
+    Alert,
+    AlertAction,
+    AlertDescription,
+    AlertTitle,
+} from "@/components/ui/alert";
+import { FaTelegramPlane } from "react-icons/fa";
+import { Button } from "./ui/button";
+import { useState } from "react";
 
 const navigationNavItems: NavItem[] = [
     {
@@ -85,20 +96,16 @@ const administrationNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: "Repository",
-        href: "https://github.com/laravel/react-starter-kit",
-        icon: FolderGit2,
-    },
-    {
-        title: "Documentation",
-        href: "https://laravel.com/docs/starter-kits#react",
-        icon: BookOpen,
-    },
-];
+const handleTelegramConnect = () => {
+    router.post(ConnectTelegram().url);
+};
 
 export function AppSidebar() {
+    const { auth } = usePage().props;
+
+    const [isEnableAlert, setIsEnableAlert] = useState<boolean>(
+        Boolean(!auth.user.telegram_chat_id) ?? true,
+    );
     return (
         <Sidebar collapsible="icon">
             <SidebarHeader>
@@ -122,7 +129,31 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                {/* <NavFooter items={footerNavItems} className="mt-auto" /> */}
+                {isEnableAlert && (
+                    <Alert
+                        className="cursor-pointer"
+                        onClick={handleTelegramConnect}
+                    >
+                        <FaTelegramPlane className="!text-blue-700" />
+                        <AlertTitle>Notifikasi Telegram</AlertTitle>
+                        <AlertDescription className="text-xs">
+                            Dapatkan notifikasi Telegram saat Anda menerima
+                            tugas atau proyek baru.
+                        </AlertDescription>
+                        <AlertAction>
+                            <Button
+                                size="icon-xs"
+                                variant="ghost"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsEnableAlert(false);
+                                }}
+                            >
+                                <X />
+                            </Button>
+                        </AlertAction>
+                    </Alert>
+                )}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
