@@ -1,15 +1,15 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { Link } from '@inertiajs/react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
-import { send } from '@/routes/verification';
+import { Form, Head, usePage } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
+import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
+import DeleteUser from "@/components/delete-user";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { edit } from "@/routes/profile";
+import type { Auth } from "@/types";
+import { send } from "@/routes/verification";
 
 export default function Profile({
     mustVerifyEmail,
@@ -85,7 +85,7 @@ export default function Profile({
                                 auth.user.email_verified_at === null && (
                                     <div>
                                         <p className="text-muted-foreground -mt-4 text-sm">
-                                            Your email address is unverified.{' '}
+                                            Your email address is unverified.{" "}
                                             <Link
                                                 href={send()}
                                                 as="button"
@@ -97,7 +97,7 @@ export default function Profile({
                                         </p>
 
                                         {status ===
-                                            'verification-link-sent' && (
+                                            "verification-link-sent" && (
                                             <div className="mt-2 text-sm font-medium text-green-600">
                                                 A new verification link has been
                                                 sent to your email address.
@@ -105,6 +105,25 @@ export default function Profile({
                                         )}
                                     </div>
                                 )}
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="position">Position</Label>
+
+                                <Input
+                                    id="position"
+                                    className="mt-1 block w-full"
+                                    defaultValue={auth.user.position}
+                                    name="position"
+                                    required
+                                    autoComplete="position"
+                                    placeholder="Position"
+                                />
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.position}
+                                />
+                            </div>
 
                             <div className="flex items-center gap-4">
                                 <Button
@@ -127,7 +146,7 @@ export default function Profile({
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profile settings',
+            title: "Profile settings",
             href: edit(),
         },
     ],
